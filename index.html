@@ -1,0 +1,359 @@
+<!DOCTYPE html>
+<html lang="hi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>SudarshanAI — Apka Sab-Kuch Assistant</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Rajdhani:wght@500;600;700&family=Work+Sans:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --navy-0:#04081a;
+    --navy-1:#0a1230;
+    --navy-2:#111a3d;
+    --navy-3:#1e2a5c;
+    --red:#e2202b;
+    --red-dark:#8f0f18;
+    --red-glow:rgba(226,32,43,.4);
+    --white:#f4f5fb;
+    --muted:#8b93bd;
+    --font-display:'Rajdhani',sans-serif;
+    --font-body:'Work Sans',sans-serif;
+    --font-mono:'JetBrains Mono',monospace;
+  }
+  *{box-sizing:border-box;margin:0;padding:0;}
+  body,html{height:100%;}
+  body{
+    background:var(--navy-0);
+    color:var(--white);
+    font-family:var(--font-body);
+    overflow:hidden;
+  }
+  @media (prefers-reduced-motion: reduce){
+    *{animation-duration:.001ms !important; animation-iteration-count:1 !important; transition-duration:.001ms !important;}
+  }
+  ::selection{background:var(--red); color:var(--white);}
+
+  .app{display:flex; height:100vh; width:100vw;}
+
+  /* ---------- SIDEBAR ---------- */
+  .sidebar{
+    width:270px; flex-shrink:0;
+    background:var(--navy-1);
+    border-right:1px solid var(--navy-3);
+    display:flex; flex-direction:column;
+    padding:16px 12px;
+  }
+  .brand{display:flex; align-items:center; gap:9px; padding:6px 6px 18px;}
+  .brand svg{width:26px;height:26px;}
+  .brand span{font-family:var(--font-display); font-weight:700; font-size:1.15rem;}
+  .brand span b{color:var(--red);}
+
+  .new-chat{
+    display:flex; align-items:center; gap:8px;
+    background:var(--red); color:var(--white); border:none;
+    padding:11px 14px; border-radius:8px; font-family:var(--font-display);
+    font-weight:600; font-size:.9rem; cursor:pointer; letter-spacing:.3px;
+    box-shadow:0 4px 16px var(--red-glow);
+  }
+  .new-chat:hover{filter:brightness(1.08);}
+
+  .history-label{
+    font-family:var(--font-mono); font-size:.68rem; color:var(--muted);
+    text-transform:uppercase; letter-spacing:1.5px; padding:18px 8px 8px;
+  }
+  .history{flex:1; overflow-y:auto; display:flex; flex-direction:column; gap:3px;}
+  .history::-webkit-scrollbar{width:6px;}
+  .history::-webkit-scrollbar-thumb{background:var(--navy-3); border-radius:6px;}
+  .h-item{
+    padding:9px 10px; border-radius:7px; font-size:.85rem; color:var(--muted);
+    cursor:pointer; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;
+  }
+  .h-item:hover{background:var(--navy-2); color:var(--white);}
+  .h-item.active{background:var(--navy-2); color:var(--white); border-left:2px solid var(--red);}
+
+  .sidebar-footer{border-top:1px solid var(--navy-3); padding-top:12px; margin-top:8px;}
+  .credit-box{
+    display:flex; align-items:center; justify-content:space-between;
+    background:var(--navy-2); border:1px solid var(--navy-3); border-radius:8px;
+    padding:10px 12px; font-family:var(--font-mono); font-size:.75rem;
+  }
+  .credit-box .dot{width:7px;height:7px;border-radius:50%;background:var(--red); box-shadow:0 0 8px var(--red-glow); display:inline-block; margin-right:6px;}
+  #creditCount{color:var(--white); font-weight:600;}
+
+  /* ---------- MAIN ---------- */
+  .main{flex:1; display:flex; flex-direction:column; min-width:0;}
+
+  .topbar{
+    display:flex; align-items:center; justify-content:space-between;
+    padding:14px 26px; border-bottom:1px solid var(--navy-3);
+    background:rgba(4,8,26,.7); backdrop-filter:blur(8px);
+  }
+  .topbar h1{font-family:var(--font-display); font-weight:600; font-size:1.05rem; letter-spacing:.3px;}
+  .topbar h1 .sub{color:var(--muted); font-weight:500; font-size:.8rem; display:block; font-family:var(--font-body);}
+  .top-actions{display:flex; gap:10px;}
+  .link-btn{
+    display:inline-flex; align-items:center; gap:7px;
+    font-family:var(--font-display); font-weight:600; font-size:.85rem;
+    padding:9px 16px; border-radius:8px; text-decoration:none; letter-spacing:.3px;
+    transition:transform .15s ease, filter .15s ease;
+  }
+  .link-btn:hover{transform:translateY(-1px);}
+  .link-btn svg{width:14px;height:14px;}
+  .link-host{background:var(--red); color:var(--white); box-shadow:0 4px 14px var(--red-glow);}
+  .link-tiers{background:transparent; color:var(--white); border:1px solid var(--navy-3);}
+  .link-tiers:hover{border-color:var(--red);}
+
+  /* ---------- CHAT ---------- */
+  .chat-scroll{flex:1; overflow-y:auto; padding:28px 0;}
+  .chat-scroll::-webkit-scrollbar{width:8px;}
+  .chat-scroll::-webkit-scrollbar-thumb{background:var(--navy-3); border-radius:8px;}
+
+  .row{max-width:760px; margin:0 auto 26px; padding:0 26px; display:flex; gap:14px;}
+  .avatar{
+    width:30px;height:30px; border-radius:8px; flex-shrink:0;
+    display:flex; align-items:center; justify-content:center; font-size:.8rem;
+  }
+  .row.bot .avatar{background:var(--navy-2); border:1px solid var(--navy-3);}
+  .row.user .avatar{background:var(--red-dark); color:var(--white); font-family:var(--font-display); font-weight:700;}
+  .bubble{flex:1; padding-top:4px; font-size:.97rem; line-height:1.65; white-space:pre-wrap;}
+  .bubble b{color:var(--white);}
+  .bubble pre{background:var(--navy-1); border:1px solid var(--navy-3); padding:12px 14px; border-radius:8px; overflow-x:auto; margin-top:8px; font-family:var(--font-mono); font-size:.85em;}
+  .row.system{justify-content:center; color:var(--muted); font-family:var(--font-mono); font-size:.78rem; text-align:center;}
+
+  .welcome{
+    max-width:760px; margin:6vh auto; padding:0 26px; text-align:center;
+  }
+  .chakra-wrap{width:96px;height:96px; margin:0 auto 22px; position:relative;}
+  .chakra-wrap svg{width:100%;height:100%; animation:spin 11s linear infinite;}
+  @keyframes spin{from{transform:rotate(0)}to{transform:rotate(360deg)}}
+  .welcome h2{font-family:var(--font-display); font-weight:700; font-size:1.8rem;}
+  .welcome p{color:var(--muted); margin-top:10px; font-size:.95rem;}
+  .prompt-grid{display:grid; grid-template-columns:repeat(auto-fit,minmax(200px,1fr)); gap:10px; margin-top:26px;}
+  .prompt-card{
+    background:var(--navy-1); border:1px solid var(--navy-3); border-radius:10px;
+    padding:14px 16px; text-align:left; cursor:pointer; font-size:.85rem; color:var(--muted);
+  }
+  .prompt-card:hover{border-color:var(--red); color:var(--white);}
+  .prompt-card b{display:block; color:var(--white); font-family:var(--font-display); font-size:.9rem; margin-bottom:3px;}
+
+  .typing{display:flex; gap:4px; padding-top:8px;}
+  .typing span{width:6px;height:6px;border-radius:50%;background:var(--red); animation:blink 1s infinite;}
+  .typing span:nth-child(2){animation-delay:.2s;}
+  .typing span:nth-child(3){animation-delay:.4s;}
+  @keyframes blink{0%,80%,100%{opacity:.2}40%{opacity:1}}
+
+  /* ---------- INPUT ---------- */
+  .composer{padding:14px 26px 22px; border-top:1px solid var(--navy-3); background:var(--navy-0);}
+  .composer-inner{
+    max-width:760px; margin:0 auto; display:flex; align-items:flex-end; gap:10px;
+    background:var(--navy-1); border:1px solid var(--navy-3); border-radius:14px; padding:8px 8px 8px 18px;
+  }
+  .composer-inner:focus-within{border-color:var(--red);}
+  #cmdInput{
+    flex:1; background:transparent; border:none; color:var(--white); resize:none;
+    font-family:var(--font-body); font-size:.95rem; padding:10px 0; max-height:160px; outline:none; line-height:1.5;
+  }
+  #cmdInput::placeholder{color:var(--muted);}
+  #sendBtn{
+    background:var(--red); color:var(--white); border:none; width:38px;height:38px; border-radius:10px;
+    cursor:pointer; flex-shrink:0; display:flex; align-items:center; justify-content:center;
+  }
+  #sendBtn:disabled{opacity:.35; cursor:not-allowed;}
+  .cost-note{max-width:760px; margin:8px auto 0; text-align:center; font-family:var(--font-mono); font-size:.7rem; color:var(--muted);}
+</style>
+</head>
+<body>
+
+<div class="app">
+
+  <!-- SIDEBAR -->
+  <aside class="sidebar">
+    <div class="brand">
+      <svg viewBox="0 0 100 100"><g fill="#e2202b" id="navBlades"></g><circle cx="50" cy="50" r="44" fill="none" stroke="#e2202b" stroke-width="4"/><circle cx="50" cy="50" r="8" fill="#e2202b"/></svg>
+      <span>Sudarshan<b>AI</b></span>
+    </div>
+    <button class="new-chat" onclick="newChat()">＋ New Chat</button>
+    <div class="history-label">Recent</div>
+    <div class="history" id="historyList">
+      <div class="h-item active" data-id="0">Naya conversation</div>
+    </div>
+    <div class="sidebar-footer">
+      <div class="credit-box"><span><span class="dot"></span>Credits</span><span id="creditCount">500</span></div>
+    </div>
+  </aside>
+
+  <!-- MAIN -->
+  <main class="main">
+    <div class="topbar">
+      <h1>SudarshanAI<span class="sub">duniya ki har cheez ka jawab — ek jagah</span></h1>
+      <div class="top-actions">
+        <a class="link-btn link-host" href="https://www.sudarshan.pro" target="_blank" rel="noopener noreferrer">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 12a8 8 0 1016 0 8 8 0 00-16 0z"/><path d="M4 12h16M12 4a12 12 0 010 16 12 12 0 010-16z"/></svg>
+          SudarHost
+        </a>
+        <a class="link-btn link-tiers" href="https://www.sudarshan.sryze.cc" target="_blank" rel="noopener noreferrer">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 2l3 7h7l-5.5 4.5L18 21l-6-4-6 4 1.5-7.5L2 9h7z"/></svg>
+          SudarshanTiers
+        </a>
+      </div>
+    </div>
+
+    <div class="chat-scroll" id="chatScroll">
+      <div class="welcome" id="welcome">
+        <div class="chakra-wrap"><svg viewBox="0 0 100 100"><g fill="#e2202b" id="heroBlades"></g><circle cx="50" cy="50" r="44" fill="none" stroke="#e2202b" stroke-width="3"/><circle cx="50" cy="50" r="9" fill="#e2202b"/><circle cx="50" cy="50" r="4" fill="#04081a"/></svg></div>
+        <h2>SudarshanAI se kuch bhi poochho</h2>
+        <p>Coding, Minecraft, padhai, business, roz ki zindagi ke sawal — sab yahan poochh sakte hain. Har command 5 credits leta hai.</p>
+        <div class="prompt-grid">
+          <div class="prompt-card" onclick="quickAsk(this)"><b>💻 Coding</b>Python mein file handling kaise karte hain?</div>
+          <div class="prompt-card" onclick="quickAsk(this)"><b>⛏ Minecraft</b>Ek simple teleport command block chain banao</div>
+          <div class="prompt-card" onclick="quickAsk(this)"><b>📈 YouTube</b>Coding channel grow karne ke 5 tips do</div>
+          <div class="prompt-card" onclick="quickAsk(this)"><b>🌍 General</b>Kal ke interview ke liye mujhe kaise taiyaari karni chahiye?</div>
+        </div>
+      </div>
+      <div id="log"></div>
+    </div>
+
+    <div class="composer">
+      <div class="composer-inner">
+        <textarea id="cmdInput" rows="1" placeholder="SudarshanAI se kuch bhi poochein..." onkeydown="handleKey(event)" oninput="autoGrow(this)"></textarea>
+        <button id="sendBtn" onclick="sendCommand()" aria-label="Send">
+          <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="white" stroke-width="2.4"><path d="M12 19V5M5 12l7-7 7 7"/></svg>
+        </button>
+      </div>
+      <div class="cost-note">1 command = 5 credits · baaki credits: <span id="costNoteCredits">500</span></div>
+    </div>
+  </main>
+</div>
+
+<script>
+  function drawBlades(id, count){
+    const g = document.getElementById(id);
+    if(!g) return;
+    let html = '';
+    for(let i=0;i<count;i++){
+      const angle = (360/count)*i;
+      html += `<path d="M50 50 L50 10 L54 22 Z" transform="rotate(${angle} 50 50)"/>`;
+    }
+    g.innerHTML = html;
+  }
+  drawBlades('navBlades', 10);
+  drawBlades('heroBlades', 14);
+
+  let credits = 500;
+  const COST = 5;
+  const creditEl = document.getElementById('creditCount');
+  const costNoteEl = document.getElementById('costNoteCredits');
+  const sendBtn = document.getElementById('sendBtn');
+  const input = document.getElementById('cmdInput');
+  const log = document.getElementById('log');
+  const welcome = document.getElementById('welcome');
+  const chatScroll = document.getElementById('chatScroll');
+
+  function updateCredits(){
+    creditEl.textContent = credits;
+    costNoteEl.textContent = credits;
+    if(credits < COST){
+      sendBtn.disabled = true;
+      input.disabled = true;
+      input.placeholder = 'Credits khatam ho gaye.';
+    }
+  }
+
+  function autoGrow(el){
+    el.style.height = 'auto';
+    el.style.height = Math.min(el.scrollHeight, 160) + 'px';
+  }
+
+  function handleKey(e){
+    if(e.key === 'Enter' && !e.shiftKey){
+      e.preventDefault();
+      sendCommand();
+    }
+  }
+
+  function quickAsk(el){
+    input.value = el.querySelector('b').nextSibling.textContent.trim();
+    sendCommand();
+  }
+
+  function newChat(){
+    log.innerHTML = '';
+    welcome.style.display = 'block';
+    input.value = '';
+  }
+
+  function addMsg(text, who){
+    const row = document.createElement('div');
+    row.className = 'row ' + who;
+    if(who === 'system'){
+      row.textContent = text;
+      log.appendChild(row);
+    } else {
+      row.innerHTML = `<div class="avatar">${who==='bot' ? '⚡' : 'You'}</div><div class="bubble"></div>`;
+      row.querySelector('.bubble').textContent = text;
+      log.appendChild(row);
+    }
+    chatScroll.scrollTop = chatScroll.scrollHeight;
+    return row;
+  }
+
+  function addTyping(){
+    const row = document.createElement('div');
+    row.className = 'row bot';
+    row.innerHTML = `<div class="avatar">⚡</div><div class="bubble"><div class="typing"><span></span><span></span><span></span></div></div>`;
+    log.appendChild(row);
+    chatScroll.scrollTop = chatScroll.scrollHeight;
+    return row;
+  }
+
+  async function sendCommand(){
+    const text = input.value.trim();
+    if(!text) return;
+    if(credits < COST){
+      addMsg('Aapke credits khatam ho gaye hain. Naye credits ke liye page refresh karein (demo mode).', 'system');
+      return;
+    }
+    welcome.style.display = 'none';
+    credits -= COST;
+    updateCredits();
+    addMsg(text, 'user');
+    input.value = '';
+    input.style.height = 'auto';
+    sendBtn.disabled = true;
+
+    const typingRow = addTyping();
+
+    try{
+      const reply = await askSudarshan(text);
+      typingRow.remove();
+      addMsg(reply, 'bot');
+    }catch(err){
+      typingRow.remove();
+      addMsg('Console abhi jawab nahi de paaya. Thodi der baad phir try karein.', 'system');
+    } finally {
+      sendBtn.disabled = credits < COST;
+    }
+  }
+
+  async function askSudarshan(userText){
+    const systemPrompt = "Tum SudarshanAI ho — ek all-purpose assistant jo duniya ki kisi bhi cheez ka jawab de sakta hai: coding, Minecraft, padhai, business, roz ki zindagi, YouTube content, kuch bhi. Hinglish (Hindi-English mix) mein friendly, seedha, practical jawab do. Code ke liye code block use karo. Jawab zaroorat ke hisaab se rakho — chhote sawal ka chhota jawab, complex sawal ka detailed jawab.";
+    const response = await fetch("https://api.anthropic.com/v1/messages", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        model: "claude-sonnet-4-6",
+        max_tokens: 1200,
+        system: systemPrompt,
+        messages: [{ role: "user", content: userText }]
+      })
+    });
+    const data = await response.json();
+    const textBlock = (data.content || []).find(b => b.type === 'text');
+    return textBlock ? textBlock.text : 'Jawab nahi mil paya, phir try karein.';
+  }
+
+  updateCredits();
+</script>
+</body>
+</html>
